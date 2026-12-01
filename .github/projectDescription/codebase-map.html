@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>freeCodeCamp Codebase Map</title>
+<style>
+  :root {
+    --bg: #fafaf7; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #d9d8d0;
+    --build: #2f6fb0; --browser: #2f8a5b; --server: #a8582a; --hi: #d4a017;
+    --lane-build: #eef3f9; --lane-browser: #eef6f1; --lane-server: #f8f0ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --panel: #1f1f1c; --ink: #ecebe4; --muted: #9b9a92; --line: #3a3a35;
+      --build: #6ea3d8; --browser: #6cc196; --server: #e0925f; --hi: #f0c040;
+      --lane-build: #1b2430; --lane-browser: #1a2820; --lane-server: #2b211a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 24px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 36px 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 13px; }
+
+  .bar { display: flex; height: 34px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+  .bar div { display: flex; align-items: center; padding-left: 8px; font-size: 12px; color: #fff; white-space: nowrap; overflow: hidden; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .controls button { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  .controls button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .controls .hint { color: var(--muted); font-size: 13px; align-self: center; margin-left: 6px; }
+
+  .map { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+  @media (max-width: 960px) { .map { grid-template-columns: 1fr; } }
+  .canvas { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  svg { width: 100%; height: auto; display: block; }
+  .lane-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .node { cursor: pointer; }
+  .node rect { fill: var(--panel); stroke-width: 1.5; transition: opacity .2s, stroke-width .2s; }
+  .node text { fill: var(--ink); font-size: 13px; pointer-events: none; }
+  .node text.path { fill: var(--muted); font-size: 10.5px; font-family: ui-monospace, Consolas, monospace; }
+  .node:hover rect, .node:focus rect { stroke-width: 3; }
+  .node:focus { outline: none; }
+  .node.sel rect { stroke-width: 3.5; }
+  .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; transition: opacity .2s, stroke .2s; }
+  .edge-label { fill: var(--muted); font-size: 10.5px; }
+  .dim { opacity: .18; }
+  .edge.on { stroke: var(--hi); stroke-width: 3; }
+  .node.on rect { stroke: var(--hi) !important; stroke-width: 3; }
+  .step-badge { fill: var(--hi); }
+  .step-num { fill: #1d1d1b; font-size: 11px; font-weight: 700; }
+
+  .detail { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; position: sticky; top: 16px; }
+  .detail h3 { margin: 0 0 2px; font-size: 18px; }
+  .detail .tag { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .detail p { margin: 10px 0; }
+  .detail ul { margin: 6px 0 0; padding-left: 18px; }
+  .detail li { margin: 3px 0; word-break: break-word; }
+  .detail .empty { color: var(--muted); }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+  .steps li { counter-increment: s; padding: 8px 0 8px 36px; position: relative; border-bottom: 1px solid var(--line); }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 8px; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--hi); color: #1d1d1b; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>freeCodeCamp: Codebase Map</h1>
+  <p class="sub">How the content, web app and API fit together. Snapshot of <code>main</code> at <code>552803d157</code> (2026-12-01). Click any box for details, or pick a flow to trace it.</p>
+
+  <div class="stats">
+    <div class="stat"><b>~20,100</b><span>tracked files</span></div>
+    <div class="stat"><b>~43,500</b><span>commits since Nov 2013</span></div>
+    <div class="stat"><b>~6,900</b><span>contributors</span></div>
+    <div class="stat"><b>~17,200</b><span>challenge Markdown files</span></div>
+    <div class="stat"><b>101 / 1,131</b><span>superblocks / blocks</span></div>
+    <div class="stat"><b>13</b><span>Prisma models (main schema)</span></div>
+  </div>
+
+  <h2>Where the files are</h2>
+  <div class="bar" role="img" aria-label="File share by workspace: curriculum 92%, client 4%, tools 1.4%, api 1.1%, e2e 0.5%, packages 0.3%, other 0.6%">
+    <div style="flex:18553;background:var(--build)">curriculum/ — 18,553 (92%)</div>
+    <div style="flex:831;background:var(--browser)"></div>
+    <div style="flex:283;background:#7a6fb0"></div>
+    <div style="flex:214;background:var(--server)"></div>
+    <div style="flex:109;background:#8a8a80"></div>
+    <div style="flex:65;background:#b08a2f"></div>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--build)"></i>curriculum 18,553</span>
+    <span><i style="background:var(--browser)"></i>client 831</span>
+    <span><i style="background:#7a6fb0"></i>tools 283</span>
+    <span><i style="background:var(--server)"></i>api 214</span>
+    <span><i style="background:#8a8a80"></i>e2e 109</span>
+    <span><i style="background:#b08a2f"></i>packages 65</span>
+  </div>
+
+  <h2>Architecture</h2>
+  <div class="controls" role="group" aria-label="Trace a flow">
+    <button data-flow="all" aria-pressed="true">Everything</button>
+    <button data-flow="build" aria-pressed="false">Build: content → pages</button>
+    <button data-flow="solve" aria-pressed="false">Run: learner solves a challenge</button>
+    <button data-flow="cert" aria-pressed="false">Claim a certification</button>
+    <span class="hint" id="flowHint"></span>
+  </div>
+
+  <div class="map">
+    <div class="canvas">
+      <svg id="svg" viewBox="0 0 1000 600" aria-label="Architecture diagram">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"></path>
+          </marker>
+        </defs>
+        <rect x="8" y="10" width="984" height="198" rx="8" fill="var(--lane-build)"></rect>
+        <text x="22" y="32" class="lane-label" fill="var(--build)">Build time · curriculum + tools</text>
+        <rect x="8" y="222" width="984" height="168" rx="8" fill="var(--lane-browser)"></rect>
+        <text x="22" y="244" class="lane-label" fill="var(--browser)">Browser · client (Gatsby + React + Redux)</text>
+        <rect x="8" y="404" width="984" height="186" rx="8" fill="var(--lane-server)"></rect>
+        <text x="22" y="426" class="lane-label" fill="var(--server)">Server · api (Fastify + Prisma)</text>
+        <g id="edges"></g>
+        <g id="nodes"></g>
+      </svg>
+    </div>
+    <aside class="detail" id="detail" aria-live="polite">
+      <p class="empty">Select a component to see what it does and where its code is.</p>
+    </aside>
+  </div>
+
+  <h2 id="flowTitle">Key flows</h2>
+  <ol class="steps" id="flowSteps"></ol>
+
+  <h2>Workspace packages</h2>
+  <table>
+    <thead><tr><th>Path</th><th>Role</th><th>Stack</th><th style="text-align:right">Files</th></tr></thead>
+    <tbody>
+      <tr><td><code>curriculum/</code></td><td>Lesson content (Markdown), structure JSON, build into curriculum data</td><td>Markdown, TS, unified/remark</td><td class="num">18,553</td></tr>
+      <tr><td><code>client/</code></td><td>Learner web app: pages, challenge templates, editor, test running</td><td>Gatsby, React, Redux-Saga, Observable, Monaco, Tailwind</td><td class="num">831</td></tr>
+      <tr><td><code>tools/</code></td><td>Challenge parser, Gatsby source plugin, browser test-runner scripts, seed and helper CLIs</td><td>Node, webpack</td><td class="num">283</td></tr>
+      <tr><td><code>api/</code></td><td>REST API: auth, challenge completion, certifications, donations, settings</td><td>Fastify, Prisma, MongoDB</td><td class="num">214</td></tr>
+      <tr><td><code>e2e/</code></td><td>End-to-end browser tests</td><td>Playwright</td><td class="num">109</td></tr>
+      <tr><td><code>packages/</code></td><td><code>shared</code> config and utils, <code>challenge-builder</code>, <code>challenge-linter</code>, <code>oxlint-config</code></td><td>TS</td><td class="num">65</td></tr>
+    </tbody>
+  </table>
+
+  <footer>Generated for Project 3a (AI for Code Understanding) · Step 1 survey · details in <code>repo-survey.md</code></footer>
+</main>
+
+<script>
+const C = { build: 'var(--build)', browser: 'var(--browser)', server: 'var(--server)' };
+const NODES = {
+  md:       { x: 30,  y: 52,  lane: 'build', title: 'Challenge Markdown', path: 'curriculum/challenges/english/blocks/',
+    desc: 'One .md file per challenge (~17,200). YAML frontmatter (id, title, challengeType, dashedName) plus sections: --description--, --instructions--, --hints-- (text + JS assertion), --seed--, --solutions--.',
+    files: ['curriculum/challenges/english/blocks/<block>/<id>.md', 'curriculum/i18n-curriculum (translations, git submodule)'] },
+  structure:{ x: 30,  y: 132, lane: 'build', title: 'Structure JSON', path: 'curriculum/structure/',
+    desc: 'Ordering and grouping kept apart from content. curriculum.json lists the superblocks; each superblock lists its blocks; each block JSON has a challengeOrder of {id, title}.',
+    files: ['curriculum/structure/curriculum.json', 'curriculum/structure/superblocks/*.json (101)', 'curriculum/structure/blocks/*.json (1,131)'] },
+  parser:   { x: 230, y: 52,  lane: 'build', title: 'Challenge parser', path: 'tools/challenge-parser/',
+    desc: 'unified/remark pipeline that turns one Markdown challenge into a JSON object. Each section is handled by its own plugin.',
+    files: ['tools/challenge-parser/parser/index.js', 'parser/plugins/add-frontmatter.js', 'parser/plugins/add-seed.js', 'parser/plugins/add-tests.js', 'parser/plugins/add-quizzes.js'] },
+  build:    { x: 430, y: 92,  lane: 'build', title: 'Curriculum build', path: 'curriculum/src/',
+    desc: 'Walks the structure JSON, parses each challenge it lists, and assembles superblocks and certifications into one curriculum data object.',
+    files: ['curriculum/src/build-curriculum.ts', 'curriculum/src/build-superblock.ts', 'curriculum/src/build-certification.ts', 'curriculum/src/file-handler.ts'] },
+  json:     { x: 630, y: 92,  lane: 'build', title: 'curriculum.json', path: 'curriculum/generated/',
+    desc: 'The generated build output. The API reads it for challenge metadata (e.g. certification requirements). The client gets the same data through the Gatsby source plugin.',
+    files: ['curriculum/generated/curriculum.json (build artifact, not committed)'] },
+  gsrc:     { x: 830, y: 92,  lane: 'build', title: 'Gatsby source plugin', path: 'tools/client-plugins/gatsby-source-challenges/',
+    desc: 'Local Gatsby plugin. Calls the curriculum build, creates one GraphQL node per challenge, and watches the files with chokidar for hot reload in development.',
+    files: ['tools/client-plugins/gatsby-source-challenges/gatsby-node.js', '.../create-challenge-nodes.js', 'client/gatsby-node.ts (createPages)'] },
+
+  pages:    { x: 830, y: 262, lane: 'browser', title: 'Challenge pages', path: 'client/src/templates/Challenges/',
+    desc: 'One template folder per challenge kind. challengeType in the frontmatter decides which template renders a challenge.',
+    files: ['templates/Challenges/classic (code editor)', 'quiz, fill-in-the-blank, projects', 'exam, ms-trophy, codeally, generic', 'client/src/pages/learn/...'] },
+  editor:   { x: 630, y: 262, lane: 'browser', title: 'Editor + lower jaw', path: 'templates/Challenges/classic/',
+    desc: 'Monaco editor where the learner edits the seed code. The "lower jaw" shows hint feedback. Code is saved locally (code-storage-epic) and to the API (/save-challenge).',
+    files: ['client/src/templates/Challenges/classic/editor.tsx', 'components/independent-lower-jaw.tsx', 'redux/code-storage-epic.js'] },
+  saga:     { x: 430, y: 262, lane: 'browser', title: 'Execute challenge', path: 'templates/Challenges/redux/',
+    desc: 'Redux saga that builds the learner\'s code with the seed, sends it to a sandbox, collects each hint assertion\'s pass or fail, and fires confetti plus the completion modal when all pass.',
+    files: ['redux/execute-challenge-saga.js', 'utils/build.ts', 'utils/frame.ts'] },
+  runner:   { x: 230, y: 262, lane: 'browser', title: 'Sandbox test runner', path: 'tools/client-plugins/browser-scripts/',
+    desc: 'Runs the code and the hint assertions in isolation: a sandboxed iframe for HTML/JS, and web workers for Python (Pyodide), TypeScript and SASS.',
+    files: ['browser-scripts/test-runner.ts', 'browser-scripts/python-worker.ts', 'browser-scripts/typescript-worker.ts', 'client/src/templates/Challenges/utils/python-worker-handler.ts'] },
+  epic:     { x: 30,  y: 262, lane: 'browser', title: 'Completion epic', path: 'templates/Challenges/redux/',
+    desc: 'redux-observable epic. When the learner submits, it picks the right endpoint for the challenge type and POSTs it. Failed requests are queued and retried by failed-updates-epic.',
+    files: ['redux/completion-epic.js', 'client/src/redux/failed-updates-epic.js', 'client/src/utils/ajax.ts'] },
+
+  app:      { x: 30,  y: 462, lane: 'server', title: 'Fastify app', path: 'api/src/app.ts',
+    desc: 'Builds the server. Registers its plugins in order (security, CORS, cookies, CSRF, GrowthBook flags, mailer, auth, Prisma, bouncer), then the route groups.',
+    files: ['api/src/server.ts', 'api/src/app.ts', 'api/src/instrument.ts (Sentry)'] },
+  plugins:  { x: 230, y: 462, lane: 'server', title: 'Auth + plugins', path: 'api/src/plugins/',
+    desc: 'Request pipeline. auth.ts reads the session cookie and attaches the user; bouncer.ts rejects unauthenticated requests on protected routes; csrf.ts and cookies.ts guard state-changing calls.',
+    files: ['plugins/auth.ts', 'plugins/bouncer.ts', 'plugins/csrf.ts', 'plugins/auth0.ts', 'plugins/growth-book.ts'] },
+  routes:   { x: 430, y: 462, lane: 'server', title: 'Routes', path: 'api/src/routes/',
+    desc: 'protected/ (needs a session): challenge completion, certificates, settings, user, donations, Socrates AI hints. public/: auth, profiles, certificate lookup, status. apps/classroom: service-authenticated.',
+    files: ['routes/protected/challenge.ts (/modern-challenge-completed, /project-completed, /submit-quiz-attempt, /save-challenge …)', 'routes/protected/certificate.ts (/certificate/verify)', 'api/src/utils/get-challenges.ts (loads curriculum.json)', 'routes/public/*'] },
+  prisma:   { x: 630, y: 462, lane: 'server', title: 'Prisma models', path: 'api/prisma/',
+    desc: '13 models in the main schema. user is the core one: it holds completedChallenges, savedChallenges, certification flags and profile settings.',
+    files: ['api/prisma/schema.prisma', 'api/prisma/exam-environment.prisma', 'api/prisma/exam-creator.prisma', 'api/src/db/'] },
+  mongo:    { x: 830, y: 462, lane: 'server', title: 'MongoDB', path: '(external)',
+    desc: 'The database. Run locally with Docker for development; seed demo users with pnpm seed.',
+    files: ['docker/', 'tools/scripts/seed/', 'sample.env'] }
+};
+const W = 140, H = 58;
+const EDGES = [
+  { id: 'md-parser',   from: 'md', to: 'parser', flows: ['build'] },
+  { id: 'parser-build',from: 'parser', to: 'build', flows: ['build'] },
+  { id: 'str-build',   from: 'structure', to: 'build', flows: ['build'] },
+  { id: 'build-json',  from: 'build', to: 'json', flows: ['build'] },
+  { id: 'json-gsrc',   from: 'json', to: 'gsrc', flows: ['build'] },
+  { id: 'gsrc-pages',  from: 'gsrc', to: 'pages', flows: ['build'], label: 'GraphQL → createPage' },
+  { id: 'pages-editor',from: 'pages', to: 'editor', flows: ['solve'] },
+  { id: 'editor-saga', from: 'editor', to: 'saga', flows: ['solve'], label: 'run tests' },
+  { id: 'saga-runner', from: 'saga', to: 'runner', flows: ['solve'], label: 'iframe / worker' },
+  { id: 'runner-epic', from: 'runner', to: 'epic', flows: ['solve'], label: 'all hints pass' },
+  { id: 'epic-app',    from: 'epic', to: 'app', flows: ['solve', 'cert'], label: 'POST /…-completed' },
+  { id: 'app-plugins', from: 'app', to: 'plugins', flows: ['solve', 'cert'] },
+  { id: 'plugins-routes', from: 'plugins', to: 'routes', flows: ['solve', 'cert'] },
+  { id: 'routes-prisma', from: 'routes', to: 'prisma', flows: ['solve', 'cert'] },
+  { id: 'prisma-mongo',  from: 'prisma', to: 'mongo', flows: ['solve', 'cert'] },
+  { id: 'json-routes',   from: 'json', to: 'routes', flows: ['cert'], label: 'cert requirements', curve: true }
+];
+const FLOWS = {
+  all: { title: 'Key flows', hint: '', steps: [
+    '<b>Build:</b> Markdown challenges + structure JSON are parsed and assembled into curriculum data, which Gatsby turns into static pages.',
+    '<b>Run:</b> the learner edits code, the browser runs the hint assertions in a sandbox, and on success the client POSTs the completion to the API.',
+    '<b>Certify:</b> the API checks the user\'s completedChallenges against the certification\'s required challenges from the curriculum data.'
+  ], nodes: null },
+  build: { title: 'Build: content → pages', hint: 'pnpm develop / pnpm build', nodes: ['md','structure','parser','build','json','gsrc','pages'], steps: [
+    'An author writes or edits <code>curriculum/challenges/english/blocks/&lt;block&gt;/&lt;id&gt;.md</code>.',
+    'The block\'s <code>structure/blocks/&lt;block&gt;.json</code> lists the challenge in <code>challengeOrder</code>.',
+    '<code>build-curriculum.ts</code> walks curriculum.json → superblocks → blocks and parses each file with <code>challenge-parser</code>.',
+    'The parser\'s remark plugins pull out frontmatter, description, seed code, tests (hints) and solutions.',
+    'The assembled data is written to <code>curriculum/generated/curriculum.json</code>.',
+    '<code>gatsby-source-challenges</code> creates a GraphQL node per challenge; <code>gatsby-node.ts</code> creates the pages, using the template that matches <code>challengeType</code>.'
+  ]},
+  solve: { title: 'Run: learner solves a challenge', hint: 'browser → API → DB', nodes: ['pages','editor','saga','runner','epic','app','plugins','routes','prisma','mongo'], steps: [
+    'A challenge page renders the template for its type, e.g. <code>classic</code> with the Monaco editor and seed code.',
+    'The learner clicks "Check your code", which dispatches an action that <code>execute-challenge-saga.js</code> handles.',
+    '<code>utils/build.ts</code> combines the code with the seed; <code>frame.ts</code> or a worker (<code>browser-scripts</code>) runs it with the hint assertions.',
+    'Results come back per hint. The lower jaw shows feedback; when all pass, the completion modal opens.',
+    '<code>completion-epic.js</code> POSTs to an endpoint chosen by challenge type, e.g. <code>/encoded/modern-challenge-completed</code> (files are sent encoded).',
+    'Fastify runs the request through the auth and bouncer (session required) and CSRF plugins.',
+    '<code>routes/protected/challenge.ts</code> validates the body and updates <code>user.completedChallenges</code> through Prisma in MongoDB.'
+  ]},
+  cert: { title: 'Claim a certification', hint: 'curriculum data + user record', nodes: ['epic','app','plugins','routes','prisma','mongo','json'], steps: [
+    'From settings or the certification page, the client sends a claim request to <code>/certificate/verify</code>.',
+    'The request goes through the auth and bouncer plugins (a session is required).',
+    '<code>routes/protected/certificate.ts</code> looks up the certification challenge in the curriculum data the API loaded at startup (<code>api/src/utils/get-challenges.ts</code> reads <code>curriculum.json</code>). Its <code>tests</code> list the required challenge IDs.',
+    '<code>hasCompletedTests()</code> checks those IDs against the user\'s <code>completedChallenges</code>; if all are present, the certification flag is set on the user record.',
+    'The public certificate page (<code>routes/public/certificate.ts</code>) then serves the verified certificate.'
+  ]}
+};
+
+const svgNS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+const center = n => ({ cx: NODES[n].x + W / 2, cy: NODES[n].y + H / 2 });
+
+function anchor(a, b) {
+  const A = NODES[a], B = NODES[b];
+  const ac = center(a), bc = center(b);
+  const dx = bc.cx - ac.cx, dy = bc.cy - ac.cy;
+  if (Math.abs(dy) > Math.abs(dx) * 0.6 && Math.abs(dy) > 40) {
+    return dy > 0 ? [[ac.cx, A.y + H], [bc.cx, B.y]] : [[ac.cx, A.y], [bc.cx, B.y + H]];
+  }
+  return dx > 0 ? [[A.x + W, ac.cy], [B.x, bc.cy]] : [[A.x, ac.cy], [B.x + W, bc.cy]];
+}
+
+const gE = document.getElementById('edges'), gN = document.getElementById('nodes');
+const edgeEls = {}, nodeEls = {};
+EDGES.forEach(e => {
+  let d, lx, ly;
+  if (e.curve) {
+    const a = center(e.from), b = center(e.to);
+    const sx = NODES[e.from].x + 20, sy = NODES[e.from].y + H, ex = NODES[e.to].x + W - 20, ey = NODES[e.to].y;
+    d = `M${sx},${sy} C${sx - 40},${sy + 150} ${ex + 60},${ey - 150} ${ex},${ey}`;
+    lx = 560; ly = 410;
+  } else {
+    const [[x1, y1], [x2, y2]] = anchor(e.from, e.to);
+    if (x1 !== x2 && y1 !== y2 && Math.abs(y2 - y1) > 40) {
+      d = `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`;
+    } else if (y1 !== y2 && x1 !== x2) {
+      const mx = (x1 + x2) / 2;
+      d = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+    } else d = `M${x1},${y1} L${x2},${y2}`;
+    lx = (x1 + x2) / 2; ly = (y1 + y2) / 2 - 7;
+    if (x1 === x2) { lx = x1 + 8; ly = (y1 + y2) / 2 + 4; }
+  }
+  const g = el('g', {}, gE);
+  const p = el('path', { d, class: 'edge', 'marker-end': 'url(#arr)' }, g);
+  if (e.label) {
+    const t = el('text', { x: lx, y: ly, class: 'edge-label', 'text-anchor': e.from === 'gsrc' || e.from === 'epic' ? 'start' : 'middle' }, g);
+    t.textContent = e.label;
+  }
+  edgeEls[e.id] = g; g.edge = e; g.path = p;
+});
+
+Object.entries(NODES).forEach(([id, n]) => {
+  const g = el('g', { class: 'node', tabindex: 0, role: 'button', 'aria-label': n.title }, gN);
+  el('rect', { x: n.x, y: n.y, width: W, height: H, rx: 7, stroke: C[n.lane] }, g);
+  el('rect', { x: n.x, y: n.y, width: 5, height: H, rx: 2, fill: C[n.lane], stroke: 'none' }, g).style.fill = C[n.lane];
+  const t = el('text', { x: n.x + 14, y: n.y + 24 }, g); t.textContent = n.title;
+  const p = el('text', { x: n.x + 14, y: n.y + 42, class: 'path' }, g);
+  p.textContent = n.path.length > 22 ? '…' + n.path.slice(-21) : n.path;
+  g.addEventListener('click', () => select(id));
+  g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(id); } });
+  nodeEls[id] = g;
+});
+
+const detail = document.getElementById('detail');
+function select(id) {
+  Object.values(nodeEls).forEach(g => g.classList.remove('sel'));
+  nodeEls[id].classList.add('sel');
+  const n = NODES[id];
+  const laneName = { build: 'Build time', browser: 'Browser', server: 'Server' }[n.lane];
+  detail.innerHTML = `<span class="tag" style="color:${C[n.lane]}">${laneName}</span><h3>${n.title}</h3>
+    <code>${n.path}</code><p>${n.desc}</p><b style="font-size:13px">Key files</b>
+    <ul>${n.files.map(f => `<li><code>${f.replace(/</g, '&lt;')}</code></li>`).join('')}</ul>`;
+}
+
+function setFlow(name) {
+  document.querySelectorAll('.controls button').forEach(b => b.setAttribute('aria-pressed', b.dataset.flow === name));
+  const f = FLOWS[name];
+  document.getElementById('flowHint').textContent = f.hint;
+  document.getElementById('flowTitle').textContent = f.title;
+  document.getElementById('flowSteps').innerHTML = f.steps.map(s => `<li>${s}</li>`).join('');
+  Object.entries(nodeEls).forEach(([id, g]) => {
+    g.classList.toggle('dim', !!f.nodes && !f.nodes.includes(id));
+    g.classList.toggle('on', !!f.nodes && f.nodes.includes(id));
+  });
+  Object.values(edgeEls).forEach(g => {
+    const on = name !== 'all' && g.edge.flows.includes(name);
+    g.classList.toggle('dim', name !== 'all' && !on);
+    g.path.classList.toggle('on', on);
+  });
+}
+document.querySelectorAll('.controls button').forEach(b => b.addEventListener('click', () => setFlow(b.dataset.flow)));
+setFlow('all');
+</script>
+</body>
+</html>

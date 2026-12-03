@@ -158,7 +158,9 @@ export const userPublicGetRoutes: FastifyPluginCallbackTypebox = (
         'unsubscribeId',
         'donationEmails',
         'externalId',
-        'isBanned'
+        'isBanned',
+        // Exam attempts and results are private.
+        'completedExams'
       ]);
 
       const normalizedProfileUI = normalizeProfileUI(user.profileUI);
@@ -186,7 +188,11 @@ export const userPublicGetRoutes: FastifyPluginCallbackTypebox = (
         const sharedUser = replacePrivateData({
           ...user,
           calendar: getCalendar(progressTimestamps),
-          completedChallenges: normalizeChallenges(user.completedChallenges),
+          // Exam results are private, the public profile only shows that the
+          // exam was completed.
+          completedChallenges: normalizeChallenges(
+            user.completedChallenges
+          ).map(challenge => omit(challenge, 'examResults')),
           location: user.location ?? '',
           joinDate: new ObjectId(user.id).getTimestamp().toISOString(),
           name: user.name ?? '',

@@ -15,7 +15,6 @@ import { certsToProjects } from '../../config/cert-and-project-map';
 
 import { SolutionDisplayWidget } from '../components/solution-display-widget';
 import ProjectPreviewModal from '../templates/Challenges/components/project-preview-modal';
-import ExamResultsModal from '../components/SolutionViewer/exam-results-modal';
 
 import { openModal } from '../templates/Challenges/redux/actions';
 
@@ -85,15 +84,6 @@ export const ShowProjectLinks = (props: ShowProjectLinksProps): JSX.Element => {
       openModal('projectPreview');
     };
 
-    const showExamResults = () => {
-      setSolutionState({
-        projectTitle,
-        completedChallenge: completedProject,
-        showCode: false
-      });
-      openModal('examResults');
-    };
-
     return (
       <SolutionDisplayWidget
         completedChallenge={completedProject}
@@ -101,7 +91,6 @@ export const ShowProjectLinks = (props: ShowProjectLinksProps): JSX.Element => {
         displayContext='certification'
         showUserCode={showUserCode}
         showProjectPreview={showProjectPreview}
-        showExamResults={showExamResults}
       ></SolutionDisplayWidget>
     );
   };
@@ -159,7 +148,6 @@ export const ShowProjectLinks = (props: ShowProjectLinksProps): JSX.Element => {
     user: { username }
   } = props;
   const { completedChallenge, showCode, projectTitle } = solutionState;
-  const examResults = completedChallenge?.examResults;
 
   const getCertHeading = (cert: Certification) => {
     if (cert === Certification.LegacyFullStack) {
@@ -213,8 +201,6 @@ export const ShowProjectLinks = (props: ShowProjectLinksProps): JSX.Element => {
         closeText={t('buttons.close')}
         previewTitle={projectTitle}
       />
-      <ExamResultsModal projectTitle={projectTitle} examResults={examResults} />
-
       {certSlug !== Certification.FoundationalCSharp && (
         <Trans i18nKey='certification.project.footnote'>
           If you suspect that any of these projects violate the{' '}

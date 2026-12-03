@@ -198,6 +198,10 @@ export function SolutionDisplayWidget({
     <> {t('certification.project.no-solution-to-display')} </>
   );
 
+  // Exam results are private, so public pages only show that the exam was
+  // passed. The detailed results are only shown in the user's settings.
+  const ExamPassed = <>{t('learn.exam.passed')}</>;
+
   // This is to hide the "view" button on the timeline for the ms trophy challenges,
   // the solutions for those are a link to a JSON file, which isn't useful
   const msTrophyIds = [
@@ -218,7 +222,7 @@ export function SolutionDisplayWidget({
           showMultifileProjectSolution: ShowMultifileProjectSolution,
           showProjectAndGithubLinks: ShowProjectAndGithubLinkForCertification,
           showProjectLink: ShowProjectLinkForCertification,
-          showExamResults: ShowExamResults,
+          showExamResults: ExamPassed,
           none: MissingSolutionComponentForCertification,
           noSolutionToDisplay: NoSolutionToDisplay
         }
@@ -227,7 +231,8 @@ export function SolutionDisplayWidget({
           showMultifileProjectSolution: ShowMultifileProjectSolution,
           showProjectAndGithubLinks: ShowProjectAndGithubLinks,
           showProjectLink: ShowProjectLink,
-          showExamResults: ShowExamResults,
+          showExamResults:
+            displayContext === 'settings' ? ShowExamResults : ExamPassed,
           none: MissingSolutionComponent,
           noSolutionToDisplay: NoSolutionToDisplay
         };

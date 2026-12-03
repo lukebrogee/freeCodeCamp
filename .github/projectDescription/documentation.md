@@ -124,3 +124,12 @@ Running record of completed steps and anything from [projectDescription.md](proj
   - **#71494**, the Digital Pet Game lab's tests rejecting valid TypeScript, is the leading candidate. A maintainer confirmed it and opened it for contribution on 2026-12-01, with acceptance criteria, and all 4 earlier PRs are closed.
   - #71585, #70200 and #70497 already have open PRs.
   - **#62666** (pinned by the maintainers) records their stance on AI-assisted PRs: low-effort PRs get a `deprioritized` label and may be closed after 5–7 days, whether or not AI was used. Cite it in the Part 3 decision.
+
+### 2026-12-03: Maker-Checker run on issue #71470 (C# exam results on public pages)
+- **Task:** stop showing detailed C# exam results (questions, correct answers, percent, time) on the public certification page and the profile timeline; show only "Passed". Branch `C#ExamResultsBug`. Full log: [MakerCheckerConversation.md](MakerCheckerConversation.md). Plan and decisions: [MakerChecker.md](MakerChecker.md).
+- **Round 0 (planning):** the Maker's plan listed 5 discrepancies (D1: the issue isn't open for contribution) and 7 questions. I approved it. The public API data was to be removed only if the cert page and timeline were its only consumers; the Maker traced this and they were.
+- **Round 1:** the Maker changed 14 files across client, API and e2e: the widget shows "Passed" outside Settings, the dead modal wiring is removed, and `examResults`/`completedExams` are removed from `/users/get-public-profile`. Its tests fail before the fix and pass after.
+- **Incident:** the VS Code window disconnected during the run. The VM was out of memory and CPU: Gatsby dev (~3.8 GB) and the API dev server were running next to a parallel full API Vitest run. That run's ~17 failures were from the environment. The orphaned session's Checker was stopped and re-run from a new session with the dev servers off.
+- **Checker (round 1):** **APPROVE**. 0 blockers, 0 majors, 1 minor (C1: use a `fix(client)` commit scope). It re-ran the full client suite (1193 tests) and the full API suite serially (1201 tests), plus lint, type-check and Prettier. All passed. Playwright could not run (browsers not installed).
+- **Outcome:** approved in 1 round (2 of the 15 allowed exchanges). I review the diff and commit; any issue or PR comments are mine, per the AI policy. D1 still applies, so no upstream PR unless a maintainer opens the issue.
+

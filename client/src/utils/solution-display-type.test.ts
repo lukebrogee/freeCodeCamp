@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   bothLinks,
+  examWithoutResults,
+  examWithResults,
   invalidGithubLink,
   legacySolution,
   multifilePythonSolution,
@@ -33,5 +35,9 @@ describe('getSolutionDisplayType', () => {
   });
   it('should handle solutions with both links', () => {
     expect(getSolutionDisplayType(bothLinks)).toBe('showProjectAndGithubLinks');
+  });
+  it('should handle exams with or without results', () => {
+    expect(getSolutionDisplayType(examWithResults)).toBe('showExamResults');
+    expect(getSolutionDisplayType(examWithoutResults)).toBe('showExamResults');
   });
 });

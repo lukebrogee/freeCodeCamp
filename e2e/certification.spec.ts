@@ -37,6 +37,41 @@ test.describe('Certification page', () => {
     ).toBeVisible();
     await expect(page.locator('[data-testid="project-links"]')).toBeVisible();
   });
+
+  test('only shows that the Microsoft certification exam was passed', async ({
+    page,
+    isolatedUser
+  }) => {
+    await page.goto(
+      `/certification/${isolatedUser.username}/foundational-c-sharp-with-microsoft`
+    );
+
+    const projectLinks = page.locator('[data-testid="project-links"]');
+    await expect(
+      projectLinks.getByText(translations.learn.exam.passed, { exact: true })
+    ).toBeVisible();
+    await expect(projectLinks.getByRole('button')).toHaveCount(0);
+  });
+
+  test.describe('logged out', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test('only shows that the Microsoft certification exam was passed', async ({
+      page,
+      createUser
+    }) => {
+      const certifiedUser = await createUser('certified');
+      await page.goto(
+        `/certification/${certifiedUser.username}/foundational-c-sharp-with-microsoft`
+      );
+
+      const projectLinks = page.locator('[data-testid="project-links"]');
+      await expect(
+        projectLinks.getByText(translations.learn.exam.passed, { exact: true })
+      ).toBeVisible();
+      await expect(projectLinks.getByRole('button')).toHaveCount(0);
+    });
+  });
 });
 
 test.describe('Invalid certification page', () => {

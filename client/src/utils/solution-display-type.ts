@@ -20,7 +20,10 @@ export const getSolutionDisplayType = ({
 }: CompletedChallenge): DisplayType => {
   if (challengeType === challengeTypes.examDownload)
     return 'noSolutionToDisplay';
-  if (examResults) return 'showExamResults';
+  // The public profile doesn't include exam results, so exams are also
+  // recognized by their challenge type.
+  if (examResults || challengeType === challengeTypes.exam)
+    return 'showExamResults';
   if (challengeFiles?.length)
     return challengeType === challengeTypes.multifileCertProject
       ? 'showMultifileProjectSolution'

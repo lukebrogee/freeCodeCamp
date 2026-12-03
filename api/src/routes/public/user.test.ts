@@ -85,7 +85,21 @@ const testUserData: Prisma.userCreateInput = {
     }
   ],
   partiallyCompletedChallenges: [{ id: '123', completedDate: 123 }],
-  completedExams: [],
+  completedExams: [
+    {
+      id: 'a5229172f011153519423692',
+      completedDate: 1520440323274,
+      challengeType: 17,
+      examResults: {
+        numberOfCorrectAnswers: 0,
+        numberOfQuestionsInExam: 0,
+        percentCorrect: 0,
+        passingPercent: 0,
+        passed: false,
+        examTimeInSeconds: 0
+      }
+    }
+  ],
   githubProfile: 'github.com/foobar',
   website: 'https://www.freecodecamp.org',
   donationEmails: ['an@add.ress'],
@@ -182,18 +196,9 @@ const publicUserData = {
       completedDate: 1520440323274,
       githubLink: '',
       challengeType: 5,
-      files: [],
-      examResults: {
-        numberOfCorrectAnswers: 0,
-        numberOfQuestionsInExam: 0,
-        percentCorrect: 0,
-        passingPercent: 0,
-        passed: false,
-        examTimeInSeconds: 0
-      }
+      files: []
     }
   ],
-  completedExams: testUserData.completedExams,
   completedSurveys: [], // TODO: add surveys
   experience: testUserData.experience,
   githubProfile: testUserData.githubProfile,

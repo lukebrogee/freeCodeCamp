@@ -53,6 +53,17 @@ beforeEach(() => {
         {
           node: {
             challenge: {
+              fields: {
+                slug: ''
+              },
+              id: '647e22d18acb466c97ccbef8',
+              title: 'Foundational C# with Microsoft Certification Exam'
+            }
+          }
+        },
+        {
+          node: {
+            challenge: {
               block: 'learn-accessibility-by-building-a-quiz',
               superBlock: '2022/responsive-web-design',
               fields: {
@@ -131,6 +142,20 @@ describe('<TimeLine />', () => {
       })
     ).toBeInTheDocument();
   });
+
+  it('only shows that an exam was passed, without a button for the results', () => {
+    // @ts-expect-error
+    render(<TimeLine {...propsForExam} />, store);
+    expect(
+      screen.getByText(/Foundational C# with Microsoft Certification Exam/)
+    ).toBeInTheDocument();
+    expect(screen.getByText('learn.exam.passed')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: /settings.labels.results-for/
+      })
+    ).not.toBeInTheDocument();
+  });
 });
 
 const contents = 'This is not JS';
@@ -164,6 +189,25 @@ const propsForOnlySolution = {
     {
       id: '66edd10913f078e7669eca81',
       completedDate: 1604311988810
+    }
+  ],
+  username: 'developmentuser'
+};
+
+const propsForExam = {
+  completedMap: [
+    {
+      id: '647e22d18acb466c97ccbef8',
+      challengeType: 17,
+      completedDate: 1695065170436,
+      examResults: {
+        numberOfCorrectAnswers: 70,
+        numberOfQuestionsInExam: 80,
+        percentCorrect: 87.5,
+        passingPercent: 70,
+        passed: true,
+        examTimeInSeconds: 2195
+      }
     }
   ],
   username: 'developmentuser'

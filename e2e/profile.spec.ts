@@ -38,6 +38,24 @@ test.describe('Profile page', () => {
           page.getByRole('heading', { name: `@${publicUser.username}` })
         ).toBeVisible();
       });
+
+      test('does not include exam results in the public profile', async ({
+        page,
+        createUser
+      }) => {
+        const certifiedUser = await createUser('certified');
+        const responsePromise = page.waitForResponse(response =>
+          response.url().includes('/users/get-public-profile')
+        );
+        await page.goto(`/${certifiedUser.username}`);
+        const response = await responsePromise;
+        const body = await response.text();
+
+        expect(response.status()).toBe(200);
+        expect(body).toContain('647e22d18acb466c97ccbef8');
+        expect(body).not.toContain('examResults');
+        expect(body).not.toContain('completedExams');
+      });
     });
   });
 });

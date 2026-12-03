@@ -19,10 +19,6 @@ i18nTestConfig.addResourceBundle(
   true
 );
 
-vi.mock('../components/SolutionViewer/exam-results-modal', () => ({
-  default: () => null
-}));
-
 vi.mock('../templates/Challenges/components/project-preview-modal', () => ({
   default: () => null
 }));
@@ -118,4 +114,47 @@ describe('<ShowProjectLinks />', () => {
       screen.queryByRole('link', { name: 'academic honesty policy' })
     ).not.toBeInTheDocument();
   });
+
+  const examResults = {
+    numberOfCorrectAnswers: 70,
+    numberOfQuestionsInExam: 80,
+    percentCorrect: 87.5,
+    passingPercent: 70,
+    passed: true,
+    examTimeInSeconds: 2195
+  };
+
+  test.each([
+    ['with', { examResults }],
+    ['without', {}]
+  ])(
+    'only shows that the Microsoft certification exam was passed %s exam results',
+    (_, results) => {
+      const userWithExam = {
+        ...user,
+        completedChallenges: [
+          {
+            id: '647e22d18acb466c97ccbef8',
+            challengeType: 17,
+            completedDate: 1695065170436,
+            challengeFiles: null,
+            ...results
+          }
+        ]
+      } as unknown as User;
+
+      renderWithI18n(
+        <ShowProjectLinks
+          certSlug={Certification.FoundationalCSharp}
+          name='Full Stack User'
+          openModal={vi.fn()}
+          user={userWithExam}
+        />
+      );
+
+      expect(screen.getByText('Passed')).toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Correct answers/)).not.toBeInTheDocument();
+    }
+  );
 });

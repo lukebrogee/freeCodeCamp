@@ -79,12 +79,18 @@ Use the codebase-qa agent: how does the client decide which API endpoint to call
 | Called `codebase-qa` with the Agent tool right after creating it | ✗ "Agent type 'codebase-qa' not found": subagents load at session start | Tested the definition through a general-purpose agent told to follow `codebase-qa.md`; added a "restart Claude Code" step to Installation |
 | First `codebase-qa` run (through the general-purpose agent) | ✓ Correct, fully cited answer. Spot-check: 4 cited code locations and 6 commit hashes all correct | None needed. It also found a fact missing from spec 07 (certification YAML files + `certToIdMap`), so spec 07 was updated |
 | `codebase-qa` run natively after restarting Claude Code (Examples 2 and 3, run in parallel in the background) | ✓ Both loaded and ran as real subagents. Spot-check: 8 cited locations and 9 commit hashes all correct | Example 3 found an error in spec 04, `repo-survey.md` and `codebase-map.html` (they said `client/gatsby-node.ts` creates the challenge pages); all three corrected |
-| _More rows are added as the tools are used_ | | |
+| Maker round 0 on #71470 (planning only, under [NewSession.md](NewSession.md)) | ✓ A plan with 5 discrepancies and 7 questions; no code written before my approval | The session raised the skill's 3-round cap to 15 exchanges, with escalation if the same finding is disputed twice |
+| Maker round 1 on #71470 | ✓ 14 files; its tests fail without the fix and pass with it | None |
+| Full API test suite run in parallel while the Gatsby and API dev servers were running | ✗ The VM ran out of memory and CPU; the VS Code window disconnected; ~17 test files failed from the environment | Run the API tests with `--no-file-parallelism` and the dev servers stopped |
+| The disconnected session kept running in the background | ✗ Its coordinator started a Checker nobody could see; a second loop would have clashed with it | Stopped the old session (with approval) and restarted the Checker from the new window |
+| Checker round 1 on #71470 | ✓ APPROVE after re-running 1193 client + 1201 API tests. Only one minor finding | The Checker hasn't yet caught a real defect (see "How success is judged") |
+| `/code-to-spec api/src/routes/public` (first run as a skill) | ✓ 9 requirements, each checked at its cited line; 2 corrections recorded in its Verification log | It extended spec 07 instead of creating a duplicate |
 
 ### How success is judged
 - **`code-to-spec`:** every requirement can be checked at its cited line, and the pre-test written from the specs had an answer key with code evidence for all 12 questions.
 - **`codebase-qa`:** answers cite real lines (spot-checked), include history when asked "why", and state their gaps.
 - **Maker-Checker:** the Checker catches real problems in at least some rounds, and the final change passes the repo's own tests and lint.
+  - **Result on #71470:** the second half was met: everything passes. The first half wasn't shown yet: the Checker approved in round 1 with only a minor finding. Its real value so far was settling, with a serial re-run, that the ~17 parallel-run failures came from the environment.
 - **Overall:** the improvement from the pre-test to the post-test.
 
 ## Example runs
@@ -159,3 +165,30 @@ See [Examples](#examples) below. Each run is logged as it happens.
 **Correction it caused:** spec 04 (R3), `repo-survey.md` and `codebase-map.html` all said `client/gatsby-node.ts` creates the challenge pages. That was wrong: `client/gatsby-node.ts` never calls `createChallengePages`. All three were fixed. This is the third error the tools have caught in AI-written summaries.
 
 **What I learned:** this confirms pre-test Q7 and explains the design: a lookup table, so that new challenge kinds don't need new if/else branches.
+
+#### Example 4: `maker-checker`, issue #71470 (2026-12-03)
+**Task:** "Don't show C# exam results on cert page". Public cert pages and the timeline showed the owner's exam score and time.
+**Run:** `/maker-checker` with the main agent passing reports between the `maker` and `checker` subagents. Logs: [MakerChecker.md](MakerChecker.md) (plan, decisions, consumer trace) and [MakerCheckerConversation.md](MakerCheckerConversation.md) (every exchange).
+
+| Exchange | Who | Result |
+|---|---|---|
+| 0 | Maker (planning) | Root cause found: `getSolutionDisplayType` + `SolutionDisplayWidget`, which were reused for every context in 2023 (`97f33a9d9c`, #51195), plus a public API leak that included failed attempts. 5 discrepancies, 7 questions. **Waited for my approval.** |
+| 1 | Maker (round 1) | 14 files: "Passed" on public pages, unused modal code removed, `examResults` and `completedExams` removed from the public profile, and the client now detects exams by `challengeType` 17. Its tests fail without the fix and pass with it. |
+| 2 | Checker (round 1) | **APPROVE**: 0 blockers, 0 majors, 1 minor (commit scope). It re-traced the API consumers itself and re-ran 1193 client + 1201 API tests serially, plus lint, type-check and Prettier. |
+
+**What I learned:**
+- The public profile and cert pages get their data from a *different* endpoint than the owner's own pages (`/users/get-public-profile` vs `/user/get-session-user`).
+- `createUserByNameSelector` picks between them.
+- This was the deciding fact for removing the data from the API safely.
+
+#### Example 5: `code-to-spec`, public-profile privacy filtering (2026-12-03)
+**Input:** `/code-to-spec api/src/routes/public`. I asked it to extend spec 07 rather than start a new spec.
+**Output:** [spec 07, section "Public profile and privacy filtering"](specs/07-api-routes-data-certs.md#public-profile-and-privacy-filtering-added-2026-12-03-by-code-to-spec-apisrcroutespublic).
+- **Requirements:** 9 (R8–R16), each with `file:line`. They cover the user-agent block, the omit list, locked profiles, the `replacePrivateData` toggles, the `examResults` removal from #71470, the response schema, and how the session-user endpoint differs.
+- **Verification log (2 entries):**
+  - A naming trap: `challengeTypes.step` is 7, the *certification* type, not lesson steps.
+  - A draft claim that `ajv`'s `removeAdditional` strips response fields: it configures validation, so the claim was moved to Open questions.
+- **Open questions (3):** whether the response serializer already drops fields that aren't in the schema; social links returned whatever the privacy settings are; the user-agent block is easy to get around.
+
+**What I learned:** the public profile is filtered in three layers: a fixed omit list, the user's privacy toggles, and the response schema. Before #71470, exam data got through all three.
+

@@ -184,7 +184,7 @@ const NODES = {
     files: ['curriculum/generated/curriculum.json (build artifact, not committed)'] },
   gsrc:     { x: 830, y: 92,  lane: 'build', title: 'Gatsby source plugin', path: 'tools/client-plugins/gatsby-source-challenges/',
     desc: 'Local Gatsby plugin. Calls the curriculum build, creates one GraphQL node per challenge, and watches the files with chokidar for hot reload in development.',
-    files: ['tools/client-plugins/gatsby-source-challenges/gatsby-node.js', '.../create-challenge-nodes.js', 'client/gatsby-node.ts (createPages)'] },
+    files: ['tools/client-plugins/gatsby-source-challenges/gatsby-node.js', '.../create-challenge-nodes.js', 'client/utils/gatsby/challenge-page-creator.js'] },
 
   pages:    { x: 830, y: 262, lane: 'browser', title: 'Challenge pages', path: 'client/src/templates/Challenges/',
     desc: 'One template folder per challenge kind. challengeType in the frontmatter decides which template renders a challenge.',
@@ -249,7 +249,7 @@ const FLOWS = {
     '<code>build-curriculum.ts</code> walks curriculum.json → superblocks → blocks and parses each file with <code>challenge-parser</code>.',
     'The parser\'s remark plugins pull out frontmatter, description, seed code, tests (hints) and solutions.',
     'The assembled data is written to <code>curriculum/generated/curriculum.json</code>.',
-    '<code>gatsby-source-challenges</code> creates a GraphQL node per challenge; <code>gatsby-node.ts</code> creates the pages, using the template that matches <code>challengeType</code>.'
+    '<code>gatsby-source-challenges</code> creates a GraphQL node per challenge; the same plugin's <code>gatsby-node.js</code> creates the challenge pages, using the template that matches <code>challengeType</code>.'
   ]},
   solve: { title: 'Run: learner solves a challenge', hint: 'browser → API → DB', nodes: ['pages','editor','saga','runner','epic','app','plugins','routes','prisma','mongo'], steps: [
     'A challenge page renders the template for its type, e.g. <code>classic</code> with the Monaco editor and seed code.',

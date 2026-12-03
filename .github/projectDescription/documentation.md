@@ -112,3 +112,15 @@ Running record of completed steps and anything from [projectDescription.md](proj
     - `maker-checker` skill: runs the loop for at most 3 rounds, then hands the decision to a human.
 - **Lesson learned:** subagents created mid-session aren't available until Claude Code restarts ("Agent type not found"). I tested `codebase-qa` through the general-purpose agent instead.
 - **Example 1, `codebase-qa`:** how the API knows challenges and certification requirements. All citations and 6 commit hashes checked correct. It also found a gap in spec 07, which was then fixed.
+
+### 2026-12-01: Native subagent runs (Examples 2 and 3) and choosing an issue
+- **After restarting Claude Code**, `codebase-qa`, `maker` and `checker` loaded as real subagents, which fixes the "Agent type not found" problem.
+- **Example 2, `codebase-qa`:** how the API authenticates requests, and why it uses cookies. The cookie is a signed JWT checked by `authorize`, and the 401 comes from the separate bouncer hook. Cookies were kept for compatibility with the old Express server. All spot-checked citations and commit hashes were correct.
+- **Example 3, `codebase-qa`:** which template a challenge renders with: `views[viewTypes[challengeType]]`. The run **found an error** in spec 04, `repo-survey.md` and `codebase-map.html`: the challenge pages are created by the `gatsby-source-challenges` plugin, not by `client/gatsby-node.ts`. All three were corrected.
+- Both runs count as Part 2 exploration. They confirm pre-test Q7 and Q11, and add to Q10.
+- **Issue search (Part 3):**
+  - The `gh` CLI is not installed, so the issues were read through GitHub's public REST API.
+  - Open "help wanted" issues were filtered by checking for existing PRs.
+  - **#71494**, the Digital Pet Game lab's tests rejecting valid TypeScript, is the leading candidate. A maintainer confirmed it and opened it for contribution on 2026-12-01, with acceptance criteria, and all 4 earlier PRs are closed.
+  - #71585, #70200 and #70497 already have open PRs.
+  - **#62666** (pinned by the maintainers) records their stance on AI-assisted PRs: low-effort PRs get a `deprioritized` label and may be closed after 5–7 days, whether or not AI was used. Cite it in the Part 3 decision.

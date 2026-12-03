@@ -43,7 +43,7 @@ Survey date: 2026-12-01. Snapshot at commit `552803d157` on `main`.
 - **i18n:** `curriculum/i18n-curriculum` is a git submodule of translations synced through Crowdin workflows.
 
 ### 2. Client (web app)
-- Gatsby static site. The local plugin `tools/client-plugins/gatsby-source-challenges` calls the curriculum build and creates a GraphQL node per challenge. `client/gatsby-node.ts` then creates pages, including superblock intro pages.
+- Gatsby static site. The local plugin `tools/client-plugins/gatsby-source-challenges` calls the curriculum build and creates a GraphQL node per challenge. The same plugin's `gatsby-node.js` creates the challenge pages (via `client/utils/gatsby/challenge-page-creator.js`); `client/gatsby-node.ts` creates the superblock intro pages.
 - Page templates: `client/src/templates/Challenges/` has one folder per challenge kind: `classic` (Monaco code editor), `quiz`, `fill-in-the-blank`, `projects`, `exam`, `ms-trophy`, `codeally` and `generic`.
 - State: Redux with redux-saga and redux-observable epics.
   - App-level code is in `client/src/redux/`.

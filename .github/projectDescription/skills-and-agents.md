@@ -78,6 +78,7 @@ Use the codebase-qa agent: how does the client decide which API endpoint to call
 |---|---|---|
 | Called `codebase-qa` with the Agent tool right after creating it | ✗ "Agent type 'codebase-qa' not found": subagents load at session start | Tested the definition through a general-purpose agent told to follow `codebase-qa.md`; added a "restart Claude Code" step to Installation |
 | First `codebase-qa` run (through the general-purpose agent) | ✓ Correct, fully cited answer. Spot-check: 4 cited code locations and 6 commit hashes all correct | None needed. It also found a fact missing from spec 07 (certification YAML files + `certToIdMap`), so spec 07 was updated |
+| `codebase-qa` run natively after restarting Claude Code (Examples 2 and 3, run in parallel in the background) | ✓ Both loaded and ran as real subagents. Spot-check: 8 cited locations and 9 commit hashes all correct | Example 3 found an error in spec 04, `repo-survey.md` and `codebase-map.html` (they said `client/gatsby-node.ts` creates the challenge pages); all three corrected |
 | _More rows are added as the tools are used_ | | |
 
 ### How success is judged
@@ -114,3 +115,47 @@ See [Examples](#examples) below. Each run is logged as it happens.
 **Checked by hand:** every citation above was re-opened and every commit hash run through `git log`. All were correct.
 
 **What I learned:** this answers pre-test Q5, which I got wrong ("queries a challenges table"). It also explains the design: in-memory curriculum, with checks that fail at startup.
+
+#### Example 2: `codebase-qa`, how the API authenticates a request (2026-12-01)
+**Question:** "How does the API authenticate a request, and why does it use cookies instead of bearer tokens?"
+**Run:** native `codebase-qa` subagent, 18 tool calls in about 3 minutes.
+
+**Answer (condensed):**
+- Each request carries a signed `jwt_access_token` cookie (httpOnly, secure, `sameSite: lax`, 30 days). `fastify.authorize` checks the cookie signature, then the JWT, then the token TTL, then loads the user with Prisma and sets `req.user` (`api/src/plugins/auth.ts:83-134`).
+- `authorize` never rejects a request. A separate bouncer hook, `send401IfNoUser`, does that (`api/src/plugins/bouncer.ts:18-32`). `app.ts` attaches it only to protected groups, in the order authorize → CSRF → 401 (`api/src/app.ts:167-184`).
+- **Why cookies:** no doc says so directly. The code gives a reason: `api/src/plugins/cookies.ts:43-46` is a "compatibility plugin for using cookies signed by express… we can continue to use the same cookies in Fastify". The cookie format was kept so that users stayed signed in through the Express → Fastify migration. CSRF protection is needed because browsers send cookies automatically.
+- **Bearer and header tokens** are used only for callers that aren't browsers: the classroom service (shared-secret bearer, `service-bearer-auth.ts`), the exam-environment app (a custom header token that can be revoked), CodeRoad, and the mobile Auth0 login.
+
+**History found:**
+| Commit | Date | Change |
+|---|---|---|
+| `aacfb281fb` | 2024-03-20 | `jwt_access_token` with Express-compatible signing (#53997) |
+| `512547e76c` | 2024-06-27 | Sensible default cookie config (#55227) |
+| `e9ac6c5e72` | 2024-08-08 | Auth split into `auth` and `bouncer` plugins (#55671) |
+| `ea44135808` | 2024-10-04 | Exam-environment header tokens (#55662) |
+| `06c40cc23f` | 2026-04-08 | `getAuthedUser` separated from `authorize` (#66842) |
+
+**Checked by hand:** 4 citations and 5 commit hashes, all correct. The agent labeled the security rationale as "(inferred)", which is honest about where the evidence ran out.
+
+**What I learned:** this confirms pre-test Q11 and adds to Q10: the API is Fastify, and it replaced an older Express server.
+
+#### Example 3: `codebase-qa`, what decides which page template a challenge renders with (2026-12-01)
+**Question:** "What decides which page template a challenge renders with?"
+**Run:** native `codebase-qa` subagent, in parallel with Example 2. 25 tool calls in about 3.3 minutes.
+
+**Answer (condensed):**
+- The decision is one line: `getTemplateComponent` returns `views[viewTypes[challengeType]]` (`client/utils/gatsby/challenge-page-creator.js:81-83`).
+- `challengeType` is a frontmatter integer (0–33). `viewTypes` (`packages/shared/src/config/challenge-types.ts:106-140`) maps it to a view name. `views` (`challenge-page-creator.js:58-71`) maps the view name to a `show.tsx` template, and `modern` is an alias for `classic`.
+- The pages are created by `tools/client-plugins/gatsby-source-challenges/gatsby-node.js:334-340`, **not by `client/gatsby-node.ts`**. Type 7 (certification) becomes a `CertificateNode`, so it never gets a challenge page (`create-challenge-nodes.js:16`).
+
+**History found:**
+- The pattern dates from 2016: commit `988ab1d0e3`, "Add extensible views to challenges", replaced an `isStep` boolean with a `views` lookup table.
+- It was carried into the Gatsby app's first commit, `15aae9a57c` (2018).
+- `viewTypes` moved five times, ending at `packages/shared` (#64167, 2026).
+- Many types now map to `generic` because of #56631 (2024).
+
+**Checked by hand:** 4 citations and 4 commit hashes, all correct.
+
+**Correction it caused:** spec 04 (R3), `repo-survey.md` and `codebase-map.html` all said `client/gatsby-node.ts` creates the challenge pages. That was wrong: `client/gatsby-node.ts` never calls `createChallengePages`. All three were fixed. This is the third error the tools have caught in AI-written summaries.
+
+**What I learned:** this confirms pre-test Q7 and explains the design: a lookup table, so that new challenge kinds don't need new if/else branches.
